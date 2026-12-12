@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会場レイアウト 3D — e-sports エリア 18m × 16m</title>
+<style>
+  :root{
+    --ink:#0d1117; --panel:rgba(16,21,30,.88); --line:rgba(255,255,255,.14);
+    --txt:#e6ecf5; --dim:#8d9ab0; --acc:#5fd4c4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);
+    font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:var(--txt)}
+  #cv{display:block;width:100%;height:100%}
+  .ui{position:fixed;background:var(--panel);border:1px solid var(--line);
+      border-radius:10px;backdrop-filter:blur(10px);font-size:12px}
+  #side{top:12px;left:12px;width:226px;padding:12px 13px;max-height:calc(100vh - 24px);overflow:auto}
+  #side h1{margin:0 0 2px;font-size:13px;letter-spacing:.04em}
+  #side .sub{color:var(--dim);font-size:11px;margin-bottom:10px}
+  .grp{margin:11px 0 0}
+  .grp>.t{color:var(--acc);font-size:10px;letter-spacing:.12em;margin-bottom:6px}
+  label.row{display:flex;align-items:center;gap:7px;padding:3px 0;cursor:pointer;color:#cfd8e6}
+  label.row:hover{color:#fff}
+  input[type=checkbox]{accent-color:var(--acc);width:13px;height:13px;margin:0}
+  .btns{display:flex;flex-wrap:wrap;gap:5px}
+  button{background:rgba(255,255,255,.06);border:1px solid var(--line);color:#dbe3ef;
+    border-radius:6px;padding:5px 8px;font-size:11px;cursor:pointer;font-family:inherit}
+  button:hover{background:rgba(95,212,196,.16);border-color:var(--acc)}
+  button.on{background:var(--acc);color:#06231f;border-color:var(--acc);font-weight:700}
+  #legend{right:12px;top:12px;padding:10px 12px;width:222px}
+  #legend .t{color:var(--acc);font-size:10px;letter-spacing:.12em;margin-bottom:7px}
+  #legend div.i{display:flex;gap:7px;align-items:center;padding:2px 0;color:#cfd8e6;font-size:11px}
+  #legend i{width:11px;height:11px;border-radius:2px;flex:none}
+  #help{left:12px;bottom:12px;padding:8px 11px;color:var(--dim);font-size:11px;line-height:1.7}
+  #help b{color:#cfd8e6;font-weight:600}
+  @media(max-width:760px){#legend{display:none}#side{width:178px}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="side" class="ui">
+  <h1>会場レイアウト 3D</h1>
+  <div class="sub">e-sports エリア 18m × 16m ／ 図の向きのまま（上＝ステージ側）</div>
+
+  <div class="grp"><div class="t">撮影アングル</div>
+    <div class="btns">
+      <button data-v="cam1">① 入口（南）から</button>
+      <button data-v="cam2">② 南西から</button>
+      <button data-v="cam3">③ 南東から</button>
+    </div>
+    <div class="btns" style="margin-top:6px">
+      <button id="shot">この画角をPNG保存</button>
+    </div>
+  </div>
+
+  <div class="grp"><div class="t">視点</div>
+    <div class="btns">
+      <button data-v="plan">真上（平面図）</button>
+      <button data-v="top">俯瞰</button>
+      <button data-v="ent">入口から</button>
+      <button data-v="aud">客席から</button>
+      <button data-v="stg">ステージ上から</button>
+      <button data-v="cast">実況席</button>
+      <button data-v="camd">カメラ台</button>
+      <button id="walk">歩く</button>
+    </div>
+  </div>
+
+  <div class="grp"><div class="t">表示切替</div>
+    <label class="row"><input type="checkbox" data-g="stage" checked>ステージ・階段・バックヤード幕</label>
+    <label class="row"><input type="checkbox" data-g="led" checked>LED・LED架台</label>
+    <label class="row"><input type="checkbox" data-g="players" checked>選手席 12台</label>
+    <label class="row"><input type="checkbox" data-g="equip" checked>機材卓</label>
+    <label class="row"><input type="checkbox" data-g="audience" checked>客席 48席</label>
+    <label class="row"><input type="checkbox" data-g="panels" checked>パネルA〜F・受付・冊子/書類</label>
+    <label class="row"><input type="checkbox" data-g="cast" checked>実況・解説席</label>
+    <label class="row"><input type="checkbox" data-g="camera" checked>カメラ台・カメラ</label>
+    <label class="row"><input type="checkbox" data-g="belt" checked>ベルトパーテーション</label>
+    <label class="row"><input type="checkbox" data-g="guide" checked>導線・入口</label>
+    <label class="row"><input type="checkbox" data-g="labels" checked>ラベル</label>
+    <label class="row"><input type="checkbox" data-g="grid" checked>1mグリッド</label>
+  </div>
+</div>
+
+<div id="legend" class="ui">
+  <div class="t">凡例（図の寸法どおり）</div>
+  <div class="i"><i style="background:#8d939d"></i>ステージ 8.7×4.2m / H700</div>
+  <div class="i"><i style="background:#0f2a3a;border:1px solid #5fd4c4"></i>LED 3.5×2.0m（架台H1.5m上）</div>
+  <div class="i"><i style="background:#e8ecf2"></i>選手席机 12台（1.0×0.6m）</div>
+  <div class="i"><i style="background:#cfd3db"></i>機材卓 1.8×0.6m（斜め45°）</div>
+  <div class="i"><i style="background:#98a3b5"></i>客席 4席×3ブロック×4列</div>
+  <div class="i"><i style="background:#f4f1ea"></i>パネル（高さは仮 2.4m）</div>
+  <div class="i"><i style="background:#c9cdd6"></i>実況・解説席 3.6×1.78m</div>
+  <div class="i"><i style="background:#7c828c"></i>カメラ台 2.0×1.5m（高さは仮）</div>
+  <div class="i"><i style="background:#b3202c"></i>ベルトパーテーション</div>
+  <div class="i"><i style="background:#3b82f6"></i>導線（実況→階段・バックヤード）</div>
+</div>
+
+<div id="help" class="ui">
+  <b>左ドラッグ</b> 回転　<b>右ドラッグ</b> 平行移動　<b>ホイール</b> ズーム<br>
+  歩くモード：<b>W A S D</b> 移動　<b>Shift</b> 走る　<b>マウス</b> 視線　<b>Esc</b> 解除
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================================
+   座標：図面と同じ向き（単位m）
+     X … 左(0) → 右(18)
+     Z … 上(0・ステージ側) → 下(16・入口側)      ※図の「下方向」がそのまま +Z
+   e-sports エリア：X 0–18 × Z 0–16
+   ============================================================ */
+const AW=18, AD=16;
+const C={
+  base:0x131923, floor:0x26303f,
+  stage:0x8d939d, stageEdge:0x6f757f, stairs:0xcdd2da,
+  led:0x0f2a3a, ledBody:0x11161f, stand:0x9aa0a8,
+  desk:0xe8ecf2, equip:0xcfd3db, wood:0xc9b79a,
+  seat:0x98a3b5, frame:0x2a2f38,
+  panel:0xf4f1ea, cast:0xc9cdd6, camStage:0x7c828c,
+  curtain:0x15181d, belt:0xb3202c, guide:0x3b82f6
+};
+
+const canvas=document.getElementById('cv');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0d1117);
+scene.fog=new THREE.Fog(0x0d1117,50,130);
+const camera=new THREE.PerspectiveCamera(50,1,0.1,600);
+
+scene.add(new THREE.HemisphereLight(0xbcd2ff,0x171c24,0.85));
+const sun=new THREE.DirectionalLight(0xffffff,0.85);
+sun.position.set(-10,30,24); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+const S=18;
+sun.shadow.camera.left=-S; sun.shadow.camera.right=S;
+sun.shadow.camera.top=S;   sun.shadow.camera.bottom=-S; sun.shadow.camera.far=100;
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0x88aaff,0.25); fill.position.set(14,14,-12); scene.add(fill);
+
+const root=new THREE.Group(); root.position.set(-AW/2,0,-AD/2); scene.add(root);
+const G={};
+['stage','led','players','equip','audience','panels','cast','camera','belt','guide','floor','labels','grid']
+  .forEach(k=>{G[k]=new THREE.Group(); root.add(G[k]);});
+
+/* ---------- 部品 ---------- */
+const mat=(c,o={})=>new THREE.MeshLambertMaterial(Object.assign({color:c},o));
+function box(g,w,h,d,cx,by,cz,c,o={}){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,o));
+  m.position.set(cx,by+h/2,cz);
+  m.castShadow=!o.noShadow; m.receiveShadow=true; g.add(m); return m;
+}
+function slab(g,w,d,cx,cz,c,y=0.01,o={}){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat(c,o));
+  m.rotation.x=-Math.PI/2; m.position.set(cx,y,cz); m.receiveShadow=true; g.add(m); return m;
+}
+// 回転する部品（lx,lz はグループ中心からの位置）
+function rgroup(g,cx,cz,rotY){
+  const gr=new THREE.Group(); gr.position.set(cx,0,cz); gr.rotation.y=rotY; g.add(gr); return gr;
+}
+function rbox(gr,w,h,d,lx,by,lz,c,o={}){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,o));
+  m.position.set(lx,by+h/2,lz); m.castShadow=true; m.receiveShadow=true; gr.add(m); return m;
+}
+// 文字入りの板。rotY：0＝南(+Z)向き / π＝北向き / π/2＝東(+X)向き / -π/2＝西向き
+function plate(g,text,w,h,cx,cy,cz,bg,fg,rotY=0){
+  const k=140, c=document.createElement('canvas');
+  c.width=Math.max(8,Math.round(w*k)); c.height=Math.max(8,Math.round(h*k));
+  const x=c.getContext('2d');
+  x.fillStyle=bg; x.fillRect(0,0,c.width,c.height);
+  const vertical=h>w*1.6;
+  x.fillStyle=fg; x.textAlign='center'; x.textBaseline='middle';
+  if(vertical){
+    const chars=[...text]; const fs=Math.min(c.width*0.7,c.height/(chars.length+1));
+    x.font=`700 ${fs}px "Hiragino Sans","Noto Sans JP",sans-serif`;
+    chars.forEach((ch,i)=>x.fillText(ch,c.width/2,(i+1)*c.height/(chars.length+1)));
+  }else{
+    const fs=Math.min(c.height*0.5,c.width*0.85/Math.max(1,text.length));
+    x.font=`700 ${fs}px "Hiragino Sans","Noto Sans JP",sans-serif`;
+    x.fillText(text,c.width/2,c.height/2+fs*0.04);
+  }
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+  m.position.set(cx,cy,cz); m.rotation.y=rotY; g.add(m); return m;
+}
+function label(t,x,y,z,tone='#e6ecf5',k=1){
+  const pad=22,fs=54,c=document.createElement('canvas'),m=c.getContext('2d');
+  m.font=`600 ${fs}px "Hiragino Sans","Noto Sans JP",sans-serif`;
+  c.width=Math.ceil(m.measureText(t).width)+pad*2; c.height=fs+pad;
+  const g2=c.getContext('2d');
+  g2.font=`600 ${fs}px "Hiragino Sans","Noto Sans JP",sans-serif`;
+  g2.fillStyle='rgba(10,14,20,.84)'; g2.fillRect(0,0,c.width,c.height);
+  g2.strokeStyle='rgba(255,255,255,.18)'; g2.lineWidth=3; g2.strokeRect(1.5,1.5,c.width-3,c.height-3);
+  g2.fillStyle=tone; g2.textBaseline='middle'; g2.fillText(t,pad,c.height/2+2);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  const u=0.0066*k; s.scale.set(c.width*u,c.height*u,1); s.position.set(x,y,z);
+  G.labels.add(s); return s;
+}
+
+/* 机：天板＋4本脚（add は部品の追加方法を渡す） */
+function deskParts(add,w,d,h,col){
+  add(0,h-0.04,0,w,0.04,d,col);
+  const lx=w/2-0.05, lz=d/2-0.05;
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>add(sx*lx,0,sz*lz,0.04,h-0.04,0.04,0x4a525e));
+}
+function desk(g,cx,cz,w,d,base=0,col=C.desk,h=0.72){
+  deskParts((lx,by,lz,sx,sh,sz,c)=>box(g,sx,sh,sz,cx+lx,base+by,cz+lz,c),w,d,h,col);
+}
+function rdesk(gr,lx0,lz0,w,d,col,h=0.72){
+  deskParts((lx,by,lz,sx,sh,sz,c)=>rbox(gr,sx,sh,sz,lx0+lx,by,lz0+lz,c),w,d,h,col);
+}
+
+/* 一般的なパイプ椅子：幅0.46 × 奥行0.48、座面高0.43、全高0.80
+   dir＝向いている方向 'N'(-Z) 'S'(+Z) 'E'(+X) 'W'(-X) */
+function chair(g,cx,cz,dir,col=C.seat,base=0){
+  const F=C.frame, SH=0.43, TH=0.80;
+  const parts=[];   // [a(横), by, b(奥＝背もたれ側), sa, h, sb, color]
+  parts.push([0,SH-0.03,0,0.46,0.03,0.48,col]);
+  [-0.19,0.19].forEach(a=>{
+    parts.push([a,0,-0.21,0.025,SH-0.03,0.025,F]);
+    parts.push([a,0, 0.21,0.025,SH-0.03,0.025,F]);
+    parts.push([a,SH,0.225,0.025,TH-SH,0.025,F]);
+  });
+  parts.push([0,0.24,-0.21,0.36,0.02,0.02,F]);
+  parts.push([0,0.24, 0.21,0.36,0.02,0.02,F]);
+  parts.push([0,0.60,0.235,0.40,0.20,0.02,col]);
+  parts.forEach(([a,by,b,sa,h,sb,c])=>{
+    if(dir==='N')      box(g,sa,h,sb,cx+a,base+by,cz+b,c);
+    else if(dir==='S') box(g,sa,h,sb,cx+a,base+by,cz-b,c);
+    else if(dir==='E') box(g,sb,h,sa,cx-b,base+by,cz+a,c);
+    else               box(g,sb,h,sa,cx+b,base+by,cz+a,c);
+  });
+}
+
+/* 三脚付きカメラ（北向き） */
+function tripod(g,x,z,base=0){
+  const gr=new THREE.Group(); gr.position.set(x,base,z); g.add(gr);
+  const R=0.26, H=1.45;
+  for(let i=0;i<3;i++){
+    const f=i*2*Math.PI/3+Math.PI/6;
+    const foot=new THREE.Vector3(R*Math.cos(f),0,R*Math.sin(f));
+    const top=new THREE.Vector3(0,H,0);
+    const dir=top.clone().sub(foot), L=dir.length();
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.014,L,6),mat(0x20242c));
+    m.position.copy(foot.clone().add(top).multiplyScalar(0.5));
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+    m.castShadow=true; gr.add(m);
+  }
+  const head=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.07,10),mat(0x20242c)); head.position.y=H+0.03; gr.add(head);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(0.20,0.22,0.40),mat(0x2a2f38)); body.position.set(0,H+0.19,0); body.castShadow=true; gr.add(body);
+  const lens=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.09,0.22,12),mat(0x0b0e12));
+  lens.rotation.x=Math.PI/2; lens.position.set(0,H+0.19,-0.30); gr.add(lens);
+  const vf=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.08,0.18),mat(0x3a4252)); vf.position.set(0,H+0.34,0.05); gr.add(vf);
+  return gr;
+}
+
+/* ベルトパーテーション：支柱とベルト */
+function belt(g,pts){
+  pts.forEach(([x,z])=>{
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.19,0.03,16),mat(0x2a2f38)); base.position.set(x,0.015,z); g.add(base);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.95,10),mat(0xc9ccd4)); pole.position.set(x,0.5,z); pole.castShadow=true; g.add(pole);
+    const top=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),mat(0xe0e3ea)); top.position.set(x,1.0,z); g.add(top);
+  });
+  for(let i=0;i<pts.length-1;i++){
+    const [x0,z0]=pts[i],[x1,z1]=pts[i+1];
+    const dx=x1-x0, dz=z1-z0, L=Math.hypot(dx,dz);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(L,0.06,0.012),mat(C.belt));
+    m.position.set((x0+x1)/2,0.86,(z0+z1)/2); m.rotation.y=-Math.atan2(dz,dx); g.add(m);
+  }
+}
+
+/* ============================================================
+   1. 床・エリア枠・グリッド
+   ============================================================ */
+slab(G.floor,34,30,9,8,C.base,0.0);
+slab(G.floor,AW,AD,AW/2,AD/2,C.floor,0.012);
+const edge=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(
+  [[0,0],[AW,0],[AW,AD],[0,AD]].map(([x,z])=>new THREE.Vector3(x,0.03,z))),
+  new THREE.LineBasicMaterial({color:0x5fd4c4}));
+G.floor.add(edge);
+
+(function(){
+  const pts=[];
+  for(let x=0;x<=AW;x++){pts.push(new THREE.Vector3(x,0.025,0),new THREE.Vector3(x,0.025,AD));}
+  for(let z=0;z<=AD;z++){pts.push(new THREE.Vector3(0,0.025,z),new THREE.Vector3(AW,0.025,z));}
+  G.grid.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({color:0x3d4a5c,transparent:true,opacity:0.55})));
+})();
+
+/* ============================================================
+   2. ステージ H700（8.7 × 4.2m）／階段／バックヤード幕
+   ============================================================ */
+const ST={x0:4.65,x1:13.35,z0:1.30,z1:5.50,h:0.70};
+box(G.stage,ST.x1-ST.x0,ST.h,ST.z1-ST.z0,(ST.x0+ST.x1)/2,0,(ST.z0+ST.z1)/2,C.stage);
+box(G.stage,ST.x1-ST.x0,0.03,0.04,(ST.x0+ST.x1)/2,ST.h-0.03,ST.z1-0.02,C.stageEdge);
+
+// 階段（4段）左：X3.85–4.65 ／ 右：X13.35–14.15（Z1.72–2.68）
+function stairs(xOuter,sign){
+  for(let i=0;i<4;i++){
+    const h=0.175*(i+1);
+    const x0=sign>0 ? xOuter+0.2*i : xOuter-0.2*(i+1);
+    box(G.stage,0.2,h,0.96,x0+0.1,0,2.20,C.stairs);
+  }
+}
+stairs(3.85,+1); stairs(14.15,-1);
+
+// バックヤード幕（黒）：X3.6 と X14.4、Z0–1.3
+[3.60,14.40].forEach(x=>box(G.stage,0.05,3.0,1.30,x,0,0.65,C.curtain));
+
+/* ============================================================
+   3. LED（3.5m × 2.0m）／LED架台 H1.5m
+   ============================================================ */
+box(G.led,3.5,1.5,0.97,9.0,0,0.485,C.stand);                       // 架台（Z0–0.97）
+box(G.led,3.5,2.0,0.33,9.0,1.5,1.135,C.ledBody);                   // LED本体（Z0.97–1.30）
+box(G.led,3.3,1.8,0.04,9.0,1.6,1.30,C.led,{emissive:0x14455f});   // 画面（ステージ側）
+
+/* ============================================================
+   4. 選手席 12台（机 1.0×0.6m、手前の列は500ずらし）
+   ============================================================ */
+const DW=0.99;
+const rows=[
+  {z:2.70,d:0.58,cz:2.12, xs:[5.64,9.34]},     // 後列（奥）
+  {z:4.005,d:0.57,cz:3.365,xs:[5.15,9.84]}     // 前列（手前）
+];
+rows.forEach(r=>{
+  r.xs.forEach(x0=>{
+    for(let i=0;i<3;i++){
+      const cx=x0+DW/2+i*DW;
+      desk(G.players,cx,r.z,DW-0.01,r.d,ST.h);
+      chair(G.players,cx,r.cz,'S',0x8a93a6,ST.h);
+    }
+  });
+});
+
+/* ============================================================
+   5. 機材卓（1,800 × 600 ／ 斜め45°）
+   ============================================================ */
+const EQ=[
+  [3.75,5.03],[2.48,6.30],[1.21,7.57],                  // 前列 3台（一列）
+  [2.74,3.59],[2.32,3.17],[1.47,4.86],[1.05,4.44]       // 後列 2台合わせ×2
+];
+EQ.forEach(([x,z])=>{
+  const gr=rgroup(G.equip,x,z,Math.PI/4);
+  rdesk(gr,0,0,1.8,0.6,C.equip);
+});
+
+/* ============================================================
+   6. 客席 48席（4席 × 3ブロック × 4列）
+   ============================================================ */
+[7.40,8.70,10.00,11.30].forEach(z=>{
+  [6.25,9.00,11.75].forEach(bx=>{
+    [-0.795,-0.265,0.265,0.795].forEach(o=>chair(G.audience,bx+o,z,'N'));
+  });
+});
+
+/* ============================================================
+   7. パネル A〜F／冊子・書類台／企業受付（高さは仮 2.4m）
+   ============================================================ */
+const PH=2.4;
+function pbox(w,d,cx,cz,name){ return box(G.panels,w,PH,d,cx,0,cz,C.panel); }
+pbox(5.03,0.60,8.985,14.90);                                    // パネルA 5,000
+pbox(0.59,1.50,6.175,14.45);                                    // パネルB
+pbox(0.59,1.50,11.795,14.45);                                   // パネルC
+pbox(1.80,0.60,0.90,14.90);                                     // パネルD
+pbox(0.60,6.00,0.30,11.60);                                     // パネルE
+pbox(0.60,5.98,17.70,8.31);                                     // パネルF
+plate(G.panels,'ヒストリー・インタビュー動画',5.6,0.9,0.605,PH/2,11.6,'#f4f1ea','#1b2430',Math.PI/2); // E 東面（縦書き風に回転）
+plate(G.panels,'宣材写真',5.6,0.9,17.395,PH/2,8.31,'#f4f1ea','#1b2430',-Math.PI/2);                // F 西面
+plate(G.panels,'パネルA',2.4,0.7,8.985,PH/2,14.595,'#f4f1ea','#1b2430',Math.PI);                     // A 北面
+
+// パネルE 壁掛けモニター 55インチ（W1,220）
+box(G.panels,0.06,0.69,1.22,0.63,1.15,13.60,C.ledBody);
+box(G.panels,0.02,0.62,1.14,0.665,1.185,13.60,0x1b3d52,{emissive:0x11455e});
+
+// 冊子・書類（0.6×1.8m の台）
+desk(G.panels,0.90,9.90,0.60,1.80,0,C.wood);   // 冊子（Z9.0–10.8）
+desk(G.panels,0.90,11.70,0.60,1.80,0,C.wood);  // 書類（Z10.8–12.6）
+// 企業受付（1.8×0.55m）
+box(G.panels,1.80,0.90,0.55,0.90,0,15.575,C.wood);
+
+/* ============================================================
+   8. 実況・解説席（3.6 × 1.78m）：机1.5×0.5を2台、椅子は机の北側で南向き
+   ============================================================ */
+box(G.cast,3.60,0.03,1.78,15.69,0,13.40,C.cast);                // 台（高さは仮：床置きのマット）
+desk(G.cast,14.95,13.695,1.49,0.47,0.03,0xdfe3ea);
+desk(G.cast,16.45,13.695,1.49,0.47,0.03,0xdfe3ea);
+chair(G.cast,14.94,13.02,'S',0x8a93a6,0.03);
+chair(G.cast,16.45,13.02,'S',0x8a93a6,0.03);
+
+/* ============================================================
+   9. カメラ台（2.0 × 1.5m）＋ カメラ ×2
+   ============================================================ */
+const CAM_H=0.30;                                               // 高さは仮
+box(G.camera,2.0,CAM_H,1.5,9.0,0,13.85,C.camStage);
+tripod(G.camera,9.0,13.85,CAM_H);                               // カメラ台の上
+tripod(G.camera,15.68,15.40,0);                                 // 実況席を撮るカメラ（床）
+
+/* ============================================================
+   10. ベルトパーテーション
+   ============================================================ */
+belt(G.belt,[[13.33,5.50],[14.68,5.50],[16.03,5.50],[17.38,5.50]]);                        // ステージ右〜パネルF
+belt(G.belt,[[6.49,13.77],[8.00,13.77]]);                                                  // カメラ台 左
+belt(G.belt,[[10.00,13.77],[11.50,13.77]]);                                                // カメラ台 右
+belt(G.belt,[[16.37,12.10],[14.88,12.10],[13.40,12.10],[13.40,13.36],[13.40,14.63],[13.40,15.90],
+             [14.88,15.90],[16.37,15.90],[17.86,15.90]]);                                  // 実況席まわり
+
+/* ============================================================
+   11. 導線（青）・入口 ENT
+   ============================================================ */
+(function(){
+  const x=17.19;
+  for(let z=12.40;z>2.7;z-=0.65){
+    slab(G.guide,0.09,0.40,x,z-0.2,C.guide,0.035,{});
+  }
+  const tri=new THREE.Shape(); tri.moveTo(-0.28,0); tri.lineTo(0.28,0); tri.lineTo(0,0.55); tri.closePath();
+  const t=new THREE.Mesh(new THREE.ShapeGeometry(tri),new THREE.MeshBasicMaterial({color:C.guide,side:THREE.DoubleSide}));
+  t.rotation.x=-Math.PI/2; t.position.set(x,0.036,2.70); G.guide.add(t);
+
+  // ENT（エリア南側の入口）
+  const ar=new THREE.Shape();
+  ar.moveTo(-0.12,0); ar.lineTo(0.12,0); ar.lineTo(0.12,0.9); ar.lineTo(0.36,0.9); ar.lineTo(0,1.5); ar.lineTo(-0.36,0.9); ar.lineTo(-0.12,0.9); ar.closePath();
+  const a=new THREE.Mesh(new THREE.ShapeGeometry(ar),new THREE.MeshBasicMaterial({color:0xe0414d,side:THREE.DoubleSide}));
+  a.rotation.x=-Math.PI/2; a.position.set(9.0,0.036,17.6); G.guide.add(a);
+})();
+
+/* ============================================================
+   12. ラベル
+   ============================================================ */
+label('ステージ 8.7×4.2m / H700',9.0,2.3,4.9,'#c9d0dc');
+label('LED 3.5×2.0m',9.0,3.9,1.0,'#7fe3ff');
+label('LED架台 H1.5m',9.0,1.9,0.4,'#c9d0dc');
+label('選手席 12台',9.0,2.0,3.35,'#dfe6f3');
+label('階段',4.25,1.3,2.2,'#c9d0dc'); label('階段',13.75,1.3,2.2,'#c9d0dc');
+label('バックヤード',9.0,3.4,0.15,'#9aa7bb');
+label('機材卓 ×7',2.4,1.6,5.0,'#e9e2d2');
+label('客席 48席（4席×3ブロック×4列）',9.0,1.7,9.55,'#cfd8e6',1.1);
+label('パネルE',0.3,2.8,9.2,'#e9e2d2');
+label('冊子',0.9,1.2,9.9,'#e9e2d2'); label('書類',0.9,1.2,11.7,'#e9e2d2');
+label('55インチ',0.65,1.9,13.6,'#7fe3ff');
+label('パネルD',0.9,2.8,14.9,'#e9e2d2'); label('企業受付',0.9,1.5,15.6,'#e9e2d2');
+label('パネルB',6.2,2.8,14.45,'#e9e2d2'); label('パネルC',11.8,2.8,14.45,'#e9e2d2');
+label('カメラ台 2.0×1.5m',9.0,3.4,13.2,'#ffd88a');
+label('実況・解説席 3.6m',15.7,1.7,13.4,'#d9b4ff');
+label('パネルF 6.0m',17.7,2.8,5.0,'#e9e2d2');
+label('ベルトパーテーション',15.4,1.4,5.6,'#ff9aa2');
+label('導線',17.2,0.7,8.0,'#7fb0ff');
+label('通路 1,000',16.9,0.9,12.2,'#7fb0ff');
+label('ENT（入口）',9.0,1.3,17.0,'#ff9aa2',1.1);
+label('18m',9.0,0.3,-1.0,'#7f8ba0',1.1);
+label('16m',-1.5,0.3,8.0,'#7f8ba0',1.1);
+
+/* ============================================================
+   カメラ
+   ============================================================ */
+const wx = x => x - AW/2, wz = z => z - AD/2;
+
+const target=new THREE.Vector3(0,1.2,0);
+let sphr={r:30,th:0,ph:0.85}, walk=false;
+const pos=new THREE.Vector3(wx(9),1.6,wz(18.5));
+let yaw=0, pitch=-0.03; const keys={};
+
+function applyOrbit(){
+  camera.position.set(
+    target.x+sphr.r*Math.sin(sphr.ph)*Math.sin(sphr.th),
+    target.y+sphr.r*Math.cos(sphr.ph),
+    target.z+sphr.r*Math.sin(sphr.ph)*Math.cos(sphr.th));
+  camera.lookAt(target);
+}
+let drag=null,px=0,py=0;
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('pointerdown',e=>{
+  if(walk)return;
+  drag=(e.button===2||e.shiftKey)?'pan':'rot';
+  px=e.clientX; py=e.clientY; canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointerup',()=>drag=null);
+canvas.addEventListener('pointermove',e=>{
+  if(walk){
+    if(document.pointerLockElement===canvas){
+      yaw-=e.movementX*0.0022;
+      pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*0.0022));
+    } return;
+  }
+  if(!drag)return;
+  const dx=e.clientX-px,dy=e.clientY-py; px=e.clientX; py=e.clientY;
+  if(drag==='rot'){
+    sphr.th-=dx*0.006;
+    sphr.ph=Math.max(0.02,Math.min(1.52,sphr.ph-dy*0.006));
+  }else{
+    const k=sphr.r*0.0016;
+    const r=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);
+    const u=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
+    target.addScaledVector(r,-dx*k).addScaledVector(u,dy*k);
+  }
+  applyOrbit();
+});
+canvas.addEventListener('wheel',e=>{
+  if(walk)return; e.preventDefault();
+  sphr.r=Math.max(3,Math.min(110,sphr.r*(1+Math.sign(e.deltaY)*0.1)));
+  applyOrbit();
+},{passive:false});
+
+addEventListener('keydown',e=>keys[e.code]=true);
+addEventListener('keyup',e=>keys[e.code]=false);
+
+const walkBtn=document.getElementById('walk');
+walkBtn.onclick=()=>{
+  walk=!walk; walkBtn.classList.toggle('on',walk);
+  if(walk) canvas.requestPointerLock(); else {document.exitPointerLock(); applyOrbit();}
+};
+document.addEventListener('pointerlockchange',()=>{
+  if(document.pointerLockElement!==canvas&&walk){
+    walk=false; walkBtn.classList.remove('on'); applyOrbit();
+  }
+});
+
+const ISO=0.9553;                                  // 等角投影と同じ仰角(35.26°)
+const VIEWS={
+  plan:{r:30,th:0,        ph:0.03,t:[0,0,0]},
+  top :{r:28,th:0,        ph:0.80,t:[0,0.5,wz(7)]},
+  ent :{r:13,th:0,        ph:1.32,t:[wx(9),1.4,wz(8.5)]},
+  aud :{r:8, th:0,        ph:1.34,t:[wx(9),1.4,wz(4)]},
+  stg :{r:8, th:Math.PI,  ph:1.30,t:[wx(9),1.2,wz(10)]},
+  cast:{r:7, th:-0.75,    ph:1.18,t:[wx(15.7),1.0,wz(13.4)]},
+  camd:{r:6, th:0.55,     ph:1.20,t:[wx(9),1.2,wz(13.8)]},
+  // ---- 撮影アングル ----
+  cam1:{r:30,th:0,           ph:1.02, t:[0,1.2,wz(7.5)]},   // 入口（南）から
+  cam2:{r:34,th:-Math.PI/4,  ph:ISO,  t:[0,1.0,0]},         // 南西から
+  cam3:{r:34,th: Math.PI/4,  ph:ISO,  t:[0,1.0,0]}          // 南東から
+};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+  if(walk){walk=false; walkBtn.classList.remove('on'); document.exitPointerLock();}
+  const v=VIEWS[b.dataset.v];
+  sphr={r:v.r,th:v.th,ph:v.ph}; target.set(v.t[0],v.t[1],v.t[2]); applyOrbit();
+});
+document.querySelectorAll('[data-g]').forEach(cb=>
+  cb.onchange=()=>G[cb.dataset.g].visible=cb.checked);
+
+// 現在の画角をPNGとして保存
+document.getElementById('shot').onclick=()=>{
+  renderer.render(scene,camera);
+  const a=document.createElement('a');
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  a.download=`会場レイアウト_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
+  a.href=canvas.toDataURL('image/png');
+  a.click();
+};
+
+function resize(){
+  renderer.setSize(innerWidth,innerHeight,false);
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize); resize(); applyOrbit();
+
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(walk){
+    const s=(keys.ShiftLeft?6:3)*dt;
+    const fw=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+    const rt=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+    if(keys.KeyW)pos.addScaledVector(fw,s);
+    if(keys.KeyS)pos.addScaledVector(fw,-s);
+    if(keys.KeyD)pos.addScaledVector(rt,s);
+    if(keys.KeyA)pos.addScaledVector(rt,-s);
+    pos.x=Math.max(-AW/2-4,Math.min(AW/2+4,pos.x));
+    pos.z=Math.max(-AD/2-4,Math.min(AD/2+5,pos.z));
+    pos.y=1.6; camera.position.copy(pos);
+    camera.lookAt(pos.x-Math.sin(yaw),pos.y+Math.tan(pitch),pos.z-Math.cos(yaw));
+  }
+  renderer.render(scene,camera);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
